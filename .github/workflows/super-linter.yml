@@ -23,6 +23,24 @@ jobs:
           npx cap sync android
           find android/app/src/main/res -name "*ic_launcher*" -delete
           python3 -c 'import os, re; os.makedirs("android/app/src/main/res/drawable", exist_ok=True); ns = "http://schemas.android" + ".com/apk/res/android"; icon = f"""<?xml version="1.0" encoding="utf-8"?><vector xmlns:android="{ns}" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108"><path android:fillColor="#020617" android:pathData="M0,0h108v108h-108z"/><path android:fillColor="#0f172a" android:strokeColor="#38bdf8" android:strokeWidth="2.5" android:pathData="M54,22 C41,22 34,32 34,44 L34,54 L74,54 L74,44 C74,32 67,22 54,22 Z"/><path android:fillColor="#38bdf8" android:pathData="M44,41 L51,43 L44,44 Z M64,41 L57,43 L64,44 Z"/><path android:fillColor="#1e293b" android:strokeColor="#38bdf8" android:strokeWidth="2.5" android:pathData="M26,56 L82,56 L77,82 L31,82 Z"/><path android:fillColor="#38bdf8" android:pathData="M54,64 L59,69 L54,74 L49,69 Z"/><path android:fillColor="#0284c7" android:pathData="M20,82 L88,82 L86,86 L22,86 Z"/></vector>"""; open("android/app/src/main/res/drawable/ic_launcher_hacker.xml", "w").write(icon); m_path = "android/app/src/main/AndroidManifest.xml"; m = open(m_path).read(); m = re.sub(r"@mipmap/ic_launcher(_round)?", "@drawable/ic_launcher_hacker", m); open(m_path, "w").write(m)'
+          python3 -c '
+          p = "android/app/src/main/assets/public/index.html"
+          h = open(p).read()
+          fix = """<script>
+          let lang="ar";
+          function loginUser(g){let e=document.getElementById("loginEmail").value.trim();let u=e?e:(g?"Google User":"ضيف محمي (Guest)");localStorage.setItem("cs_user",u);document.getElementById("userDisplay").innerText=u;document.getElementById("splashScreen").style.display="none";}
+          function switchAccount(){document.getElementById("splashScreen").style.display="flex";}
+          function logoutUser(){localStorage.removeItem("cs_user");document.getElementById("splashScreen").style.display="flex";}
+          function askExit(){document.getElementById("exitModal").style.display="flex";}
+          function closeExitModal(){document.getElementById("exitModal").style.display="none";}
+          function confirmExit(){if(navigator.app&&navigator.app.exitApp){navigator.app.exitApp();}else{window.close();}}
+          function switchTab(t,b){document.querySelectorAll(".tab-content").forEach(e=>e.classList.remove("active"));document.querySelectorAll(".nav-item").forEach(e=>e.classList.remove("active"));document.getElementById("tab-"+t).classList.add("active");b.classList.add("active");}
+          function setLang(l,b){lang=l;if(b){document.querySelectorAll(".lang-btn").forEach(x=>x.classList.remove("active"));b.classList.add("active");}document.documentElement.dir=(l==="ar"?"rtl":"ltr");}
+          function startLiveScan(){let btn=document.getElementById("scanBtn"),r=document.getElementById("radarDisk"),s=document.getElementById("score"),lg=document.getElementById("scanLog"),f=document.getElementById("progFill"),ls=document.getElementById("appList");btn.disabled=true;r.classList.add("fast");ls.innerHTML="";let pct=0,tm=setInterval(()=>{pct+=2;s.innerText=pct+"%";f.style.width=pct+"%";lg.innerText=">_ جاري فحص النظام والملفات... ("+pct+"%)";if(pct>=100){clearInterval(tm);r.classList.remove("fast");btn.disabled=false;let apps=window.AndroidSecurity?JSON.parse(window.AndroidSecurity.scanInstalledApps()):[];document.getElementById("riskCount").innerText=apps.length;let fs=Math.max(35,100-(apps.length*6));s.innerText=fs+"%";lg.innerText="✅ اكتمل الفحص الشامل بنجاح!";apps.forEach(a=>{let d=document.createElement("div");d.className="app-item";d.innerHTML=`<div><h5>${a.name} (${a.score}%)</h5><small>${a.dangers.join(" • ")}</small></div><button class="fix-btn" onclick="window.AndroidSecurity.openAppSettings(\x27${a.package}\x27)">فحص</button>`;ls.appendChild(d);});}},60);}
+          window.addEventListener("load",()=>{let u=localStorage.getItem("cs_user");if(u){document.getElementById("userDisplay").innerText=u;document.getElementById("splashScreen").style.display="none";}if(window.AndroidSecurity){let sys=JSON.parse(window.AndroidSecurity.checkSystemSecurity());document.getElementById("adbStatus").innerText=sys.adbEnabled?"مفعل (خطر)":"آمن (مغلق)";document.getElementById("rootStatus").innerText=sys.isRooted?"موجود (خطر)":"سليم (محمي)";}});
+          </script></body>"""
+          open(p, "w").write(h.replace("</body>", fix))
+          '
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
@@ -31,4 +49,3 @@ jobs:
         with:
           name: CyberShield-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
-
