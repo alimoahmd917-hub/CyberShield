@@ -8,7 +8,7 @@ jobs:
       - name: Unzip
         run: |
           rm -rf node_modules android
-          unzip -o CyberShield_v5.txt
+          unzip -o CyberShield_v6.txt
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
