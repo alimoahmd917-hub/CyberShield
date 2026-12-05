@@ -8,7 +8,7 @@ jobs:
       - name: Unzip Project
         run: |
           rm -rf node_modules android
-          unzip -o CyberShield_v4.txt
+          unzip -o CyberShield_v5.txt
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
@@ -16,44 +16,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Setup & Inject Features
+      - name: Build APK
         run: |
           rm -rf node_modules package-lock.json
           npm install @capacitor/core @capacitor/cli @capacitor/android
           npx cap sync android
           find android/app/src/main/res -name "*ic_launcher*" -delete
-          cat << 'SCRIPT' > patch.py
-          import os, re
-          os.makedirs("android/app/src/main/res/drawable", exist_ok=True)
-          ns = "http://android.com"
-          icon = f'<vector xmlns:android="{ns}" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108"><path android:fillColor="#020617" android:pathData="M0,0h108v108h-108z"/><path android:fillColor="#0f172a" android:strokeColor="#38bdf8" android:strokeWidth="2.5" android:pathData="M54,22 C41,22 34,32 34,44 L34,54 L74,54 L74,44 C74,32 67,22 54,22 Z"/><path android:fillColor="#38bdf8" android:pathData="M44,41 L51,43 L44,44 Z M64,41 L57,43 L64,44 Z"/><path android:fillColor="#1e293b" android:strokeColor="#38bdf8" android:strokeWidth="2.5" android:pathData="M26,56 L82,56 L77,82 L31,82 Z"/><path android:fillColor="#38bdf8" android:pathData="M54,64 L59,69 L54,74 L49,69 Z"/><path android:fillColor="#0284c7" android:pathData="M20,82 L88,82 L86,86 L22,86 Z"/></vector>'
-          open("android/app/src/main/res/drawable/ic_launcher_hacker.xml", "w").write(icon)
-          mp = "android/app/src/main/AndroidManifest.xml"
-          open(mp, "w").write(re.sub(r"@mipmap/ic_launcher(_round)?", "@drawable/ic_launcher_hacker", open(mp).read()))
-          jp = "android/app/src/main/java/com/cybershield/security/MainActivity.java"
-          j = open(jp).read()
-          ex = '@Override public void onBackPressed(){if(this.bridge!=null&&this.bridge.getWebView()!=null){this.bridge.getWebView().evaluateJavascript("askExit();",null);}else{super.onBackPressed();}}'
-          hid = '@JavascriptInterface public void exitAppNative(){finishAffinity();System.exit(0);} @JavascriptInterface public String scanHiddenApps(){JSONArray h=new JSONArray();PackageManager pm=getPackageManager();for(PackageInfo p:pm.getInstalledPackages(0)){if((p.applicationInfo.flags&ApplicationInfo.FLAG_SYSTEM)!=0)continue;if(pm.getLaunchIntentForPackage(p.packageName)==null){try{JSONObject o=new JSONObject();o.put("name",p.applicationInfo.loadLabel(pm).toString());o.put("package",p.packageName);h.put(o);}catch(Exception e){}}}return h.toString();}'
-          open(jp, "w").write(j.replace("public class SecurityBridge {", ex + "\npublic class SecurityBridge {\n" + hid))
-          hp = "android/app/src/main/assets/public/index.html"
-          h = open(hp).read().replace("v4.0", "v5.0 PRO")
-          tools = '<div class="tool-box" style="border-color:#f59e0b;"><h3 style="color:#f59e0b;">👻 كاشف التطبيقات المخفية</h3><p>يكشف التطبيقات المخفية بدون أيقونة التي تتجسس بالخفاء.</p><button class="btn-primary" style="background:linear-gradient(90deg,#d97706,#f59e0b);" onclick="findHiddenApps()">كشف التطبيقات المخفية الآن</button><div id="hiddenList" style="margin-top:8px;"></div></div><div class="tool-box"><h3>🛡️ فاحص تسريب الحسابات وكلمات المرور</h3><p>تحقق مما إذا كان بريدك أو كلمة مرورك مكشوفة.</p><input type="text" id="breachInput" class="input-field" style="direction:ltr;" placeholder="email@example.com or Password"><button class="btn-primary" onclick="checkBreach()">فحص التسريب الآن</button><div id="breachResult" class="result-banner"></div></div>'
-          h = h.replace('<div id="tab-tools" class="tab-content">', '<div id="tab-tools" class="tab-content">' + tools)
-          js = '''<script>
-          let lang="ar";
-          function beep(f,d){try{let c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.frequency.value=f;g.gain.value=0.08;o.connect(g);g.connect(c.destination);o.start();setTimeout(()=>o.stop(),d);}catch(e){}}
-          function loginUser(g){let inp=document.getElementById("loginEmail"),e=inp.value.trim();if(g&&(!e||!e.includes("@"))){inp.style.borderColor="#ef4444";inp.placeholder="⚠️ يرجى إدخال بريد إلكتروني صحيح!";beep(200,200);return;}beep(800,120);let u=e?e:"ضيف محمي (Guest)";localStorage.setItem("cs_user",u);document.getElementById("userDisplay").innerText=u;document.getElementById("splashScreen").style.display="none";}
-          function switchAccount(){document.getElementById("loginEmail").value="";document.getElementById("splashScreen").style.display="flex";}
-          function logoutUser(){localStorage.removeItem("cs_user");document.getElementById("loginEmail").value="";document.getElementById("splashScreen").style.display="flex";}
-          function askExit(){beep(350,100);document.getElementById("exitModal").style.display="flex";}
-          function closeExitModal(){document.getElementById("exitModal").style.display="none";}
-          function confirmExit(){if(window.AndroidSecurity&&window.AndroidSecurity.exitAppNative){window.AndroidSecurity.exitAppNative();}else{window.close();}}
-          function switchTab(t,b){beep(600,40);document.querySelectorAll(".tab-content").forEach(e=>e.classList.remove("active"));document.querySelectorAll(".nav-item").forEach(e=>e.classList.remove("active"));document.getElementById("tab-"+t).classList.add("active");b.classList.add("active");}
-          function setLang(l,b){lang=l;if(b){document.querySelectorAll(".lang-btn").forEach(x=>x.classList.remove("active"));b.classList.add("active");}document.documentElement.dir=(l==="ar"?"rtl":"ltr");}
-          function startLiveScan(){let btn=document.getElementById("scanBtn"),r=document.getElementById("radarDisk"),s=document.getElementById("score"),lg=document.getElementById("scanLog"),f=document.getElementById("progFill"),ls=document.getElementById("appList");btn.disabled=true;r.classList.add("fast");ls.innerHTML="";let pct=0,tm=setInterval(()=>{pct+=2;s.innerText=pct+"%";f.style.width=pct+"%";if(pct%10===0){beep(500+(pct*4),40);if(navigator.vibrate)navigator.vibrate(25);}lg.innerText=">_ فحص عميق للنواة والذاكرة... ("+pct+"%)";if(pct>=100){clearInterval(tm);r.classList.remove("fast");btn.disabled=false;beep(950,200);if(navigator.vibrate)navigator.vibrate([80,50,80]);let apps=window.AndroidSecurity?JSON.parse(window.AndroidSecurity.scanInstalledApps()):[];document.getElementById("riskCount").innerText=apps.length;let fs=Math.max(35,100-(apps.length*6));s.innerText=fs+"%";lg.innerText="✅ اكتمل الفحص الشامل بنجاح!";apps.forEach(a=>{let d=document.createElement("div");d.className="app-item";d.innerHTML=`<div><h5>${a.name} (${a.score}%)</h5><small>${a.dangers.join(" • ")}</small></div><button class="fix-btn" onclick="window.AndroidSecurity.openAppSettings(\x27${a.package}\x27)">فحص</button>`;ls.appendChild(d);});}},55);}
-          function findHiddenApps(){let ls=document.getElementById("hiddenList");ls.innerHTML="";beep(700,100);let apps=window.AndroidSecurity?JSON.parse(window.AndroidSecurity.scanHiddenApps()):[];if(apps.length===0){ls.innerHTML="<div style=\x27color:#10b981;font-size:12px;font-weight:bold;\x27>✅ نظيف تماماً! لا يوجد أي تطبيق مخفي بجهازك.</div>";return;}apps.forEach(a=>{let d=document.createElement("div");d.className="app-item";d.innerHTML=`<div><h5>👻 ${a.name}</h5><small>${a.package}</small></div><button class="fix-btn" onclick="window.AndroidSecurity.openAppSettings(\x27${a.package}\x27)">حذف</button>`;ls.appendChild(d);});}
-          function checkBreach(){let v=document.getElementById("breachInput").value.trim(),r=document.getElementById("breachResult");if(!v)return;r.style.display="block";let weak=["123456","password","qwerty","111111","admin","12345678"];if(weak.includes(v.toLowerCase())||v.length<8){beep(250,250);r.style.background="rgba(239,68,68,0.15)";r.style.color="#ef4444";r.innerText="🚨 خطر! هذه البيانات ضعيفة ومكشوفة بقواعد بيانات الاختراق!";}else{beep(850,150);r.style.background="rgba(16,185,129,0.15)";r.style.color="#10b981";r.innerText="✅ آمن! لم يتم العثور على تسريب مباشر وقوة التشفير ممتازة.";}}
-          function analyzeUrl(){let u=document.getElementById("urlInput").value.trim().toLowerCase(),r=document.getElementById("urlResult");if(!u)return;r.style.display="block";let bad=["login","verify","free","gift","bank","update","win","bit.ly","tinyurl",".xyz",".top","http://"];if(bad.some(w=>u.includes(w))){beep(250,250);r.style.background="rgba(239,68,68,0.15)";r.style.color="#ef4444";r.innerText="⚠️ تحذير: الرابط مشبوه أو غير مشفر وقد يسرق بياناتك!";}else{beep(850,150);r.style.background="rgba(16,185,129,0.15)";r.style.color="#10b981";r.innerText="✅ الرابط يبدو آمناً ومشفراً (HTTPS).";}}
-          function encryptText(){let m=document.getElementById("secretMsg").value;if(!m)return;beep(750,100);let e="CS-ENC::"+btoa(unescape(encodeURIComponent(m))),r=document.getElementById("cipherResult");r.style.display="block";r.innerText=e;if(navigator.clipboard)navigator.clipboard.writeText(e);}
-          function decryptText(){let m=document.getElementById("secretMsg").value.trim(),r=document.getElementById("cipherResult");if(!m.startsWith("CS-ENC::"))return;try{beep(850,100);r.style.display="block";r.innerText=decodeURIComponent(escape(atob(m.replace("CS-ENC::",""))));}catch(e){}}
-          function wipeClipboard(){if(window.AndroidSecurity)window.AndroidSecurity.clearClipboard();if(navigator.clipboard)navigator.clipboard.writeText("");beep(800,120);let r=document.getElementById("clipResult");r.style.display="block";r.innerText="✅ تم مسح وتطهير الحافظة بالكامل!";}
+          python3 patch.py
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: CyberShield-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
