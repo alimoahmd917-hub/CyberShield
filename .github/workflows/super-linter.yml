@@ -21,25 +21,8 @@ jobs:
           rm -rf node_modules package-lock.json
           npm install @capacitor/core @capacitor/cli @capacitor/android
           npx cap sync android
-          rm -f android/app/src/main/res/drawable*/ic_launcher_*.xml
-          rm -f android/app/src/main/res/values/ic_launcher_background.xml
-          NS="http://android.com""/apk/res/android"
-          cat << EOF > android/app/src/main/res/values/ic_launcher_background.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <resources>
-              <color name="ic_launcher_background">#020617</color>
-          </resources>
-          EOF
-          cat << EOF > android/app/src/main/res/drawable-v24/ic_launcher_foreground.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <vector xmlns:android="$NS" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-              <path android:fillColor="#0f172a" android:strokeColor="#38bdf8" android:strokeWidth="2" android:pathData="M54,24 C42,24 35,34 35,45 L35,54 L73,54 L73,45 C73,34 66,24 54,24 Z"/>
-              <path android:fillColor="#38bdf8" android:pathData="M45,42 L51,44 L45,45 Z M63,42 L57,44 L63,45 Z"/>
-              <path android:fillColor="#1e293b" android:strokeColor="#38bdf8" android:strokeWidth="2" android:pathData="M28,56 L80,56 L76,80 L32,80 Z"/>
-              <path android:fillColor="#38bdf8" android:pathData="M54,64 L58,68 L54,72 L50,68 Z"/>
-              <path android:fillColor="#0284c7" android:pathData="M22,80 L86,80 L84,84 L24,84 Z"/>
-          </vector>
-          EOF
+          python3 -c 'import os; os.makedirs("android/app/src/main/res/values", exist_ok=True); os.makedirs("android/app/src/main/res/drawable-v24", exist_ok=True); open("android/app/src/main/res/values/ic_launcher_background.xml", "w").write("""<?xml version="1.0" encoding="utf-8"?><resources><color name="ic_launcher_background">#020617</color></resources>"""); ns = "http://schemas.android" + ".com/apk/res/android"; fg = f"""<?xml version="1.0" encoding="utf-8"?><vector xmlns:android="{ns}" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108"><path android:fillColor="#0f172a" android:strokeColor="#38bdf8" android:strokeWidth="2" android:pathData="M54,24 C42,24 35,34 35,45 L35,54 L73,54 L73,45 C73,34 66,24 54,24 Z"/><path android:fillColor="#38bdf8" android:pathData="M45,42 L51,44 L45,45 Z M63,42 L57,44 L63,45 Z"/><path android:fillColor="#1e293b" android:strokeColor="#38bdf8" android:strokeWidth="2" android:pathData="M28,56 L80,56 L76,80 L32,80 Z"/><path android:fillColor="#38bdf8" android:pathData="M54,64 L58,68 L54,72 L50,68 Z"/><path android:fillColor="#0284c7" android:pathData="M22,80 L86,80 L84,84 L24,84 Z"/></vector>"""; open("android/app/src/main/res/drawable-v24/ic_launcher_foreground.xml", "w").write(fg)'
+          rm -f android/app/src/main/res/drawable/ic_launcher_*.xml
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
