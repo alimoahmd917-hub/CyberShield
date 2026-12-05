@@ -18,7 +18,8 @@ jobs:
           node-version: '20'
       - name: Install & Build APK
         run: |
-          npm install
+          rm -rf node_modules package-lock.json
+          npm install @capacitor/core @capacitor/cli @capacitor/android
           npx cap sync android
           cd android
           chmod +x gradlew
